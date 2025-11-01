@@ -57,10 +57,15 @@ public class Main {
         public void run() {
             System.out.println(id+" arrived");
             try {
+                if(station.empty.getCount() == 0 || station.pumps.getCount() == 0){
+                    System.out.println(this.id + " arrived and waiting");
+                }
+
                 station.empty.P();
                 station.mutex.P();
+                
                 station.waitingQueue.add(this);
-                System.out.println( id + " arrived and waiting");
+    
                 station.mutex.V();
                 station.full.V();
 
