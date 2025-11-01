@@ -43,24 +43,24 @@ public class Main {
         }
     }
     public class Car implements Runnable {
-        private int id;
+        private String id;
         private ServiceStation station;
 
 
 
-        Car(int id,ServiceStation station){
+        Car(String id,ServiceStation station){
             this.id = id;
             this.station = station;
 
         }
         @Override
         public void run() {
-            System.out.println("Car: " + id+" arrived");
+            System.out.println(id+" arrived");
             try {
                 station.empty.P();
                 station.mutex.P();
                 station.waitingQueue.add(this);
-                System.out.println("Car: " + id + " arrived and waiting");
+                System.out.println( id + " arrived and waiting");
                 station.mutex.V();
                 station.full.V();
 
@@ -70,9 +70,9 @@ public class Main {
             }
         }
 
-        public int getId(){
-            return id;
-        }
+      public String getId() {
+    return id;
+    }
 
     }
 
