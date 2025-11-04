@@ -52,7 +52,7 @@ class Pump implements Runnable {
                 station.pumps.P();
                 System.out.println("Pump " + id + ": " + c.getId() + " login");
                 System.out.println("Pump " + id + ": " + c.getId() + " begins service at Bay " + id);
-                Thread.sleep(2000 + 1000);
+                Thread.sleep(5000);
                 System.out.println("Pump " + id + ": " + c.getId() + " finishes service");
                 station.pumps.V();
                 System.out.println("Pump " + id + ": Bay " + id + " is free");
@@ -111,10 +111,9 @@ class Car implements Runnable {
     @Override
     public void run() {
 
-        if (station.empty.getCount() <= 0 || station.pumps.getCount() <= 0) {
+        System.out.println(id + " arrived");
+        if (station.empty.getCount() > 0 && station.pumps.getCount() <= 0) {
             System.out.println(this.id + " arrived and waiting");
-        } else {
-            System.out.println(id + " arrived");
         }
 
         station.empty.P();
@@ -143,7 +142,7 @@ public class Main {
         }
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws InterruptedException {
 
         String input;
         Scanner in = new Scanner(System.in);
@@ -189,6 +188,7 @@ public class Main {
         for (int i = 0; i < NumCars; i++) {
             Cars[i] = new Thread(new Car(names[i], station));
             Cars[i].start();
+            Thread.sleep(1500);
         }
     }
 }
