@@ -4,19 +4,23 @@ import java.util.Scanner;
 import java.util.concurrent.atomic.AtomicInteger;
 
 class ServiceStation {
-    ArrayList<Car> waitingQueue;
-    Semaphore mutex, empty, full, pumps;
+    ArrayList<Car> waitingQueue,allCars;
+    Semaphore mutex, empty, full;
+    pumpsemaphore pumps;
     public final int totalCars;
     public AtomicInteger carsServicedCount;
+    //AtomicInteger workingPumps;
 
     ServiceStation(int pumpsNumber, int queueSize, int totatlCars) {
+        allCars = new ArrayList<>();
         waitingQueue = new ArrayList<>(queueSize);
         mutex = new Semaphore(1);
         full = new Semaphore(0);
         empty = new Semaphore(queueSize);
-        pumps = new Semaphore(pumpsNumber);
+        pumps = new pumpsemaphore(pumpsNumber);
         this.totalCars = totatlCars;
         this.carsServicedCount = new AtomicInteger(0);
+        //this.workingPumps= new AtomicInteger(pumpsNumber);
     }
 }
 
@@ -24,12 +28,12 @@ class Pump implements Runnable {
 
     private int id;
     private ServiceStation station;
-    private Random rand;
+    //private Random rand;
 
     public Pump(int id, ServiceStation station) {
         this.id = id;
         this.station = station;
-        this.rand = new Random();
+        //this.rand = new Random();
     }
 
     @Override
@@ -49,12 +53,23 @@ class Pump implements Runnable {
                 }
 
                 System.out.println("Pump " + id + ": " + c.getId() + " Occupied");
+
+
+
+               // station.workingPumps.decrementAndGet();
                 station.pumps.P();
+
+
                 System.out.println("Pump " + id + ": " + c.getId() + " login");
                 System.out.println("Pump " + id + ": " + c.getId() + " begins service at Bay " + id);
                 Thread.sleep(5000);
                 System.out.println("Pump " + id + ": " + c.getId() + " finishes service");
+
+
+                //station.workingPumps.incrementAndGet();
                 station.pumps.V();
+
+
                 System.out.println("Pump " + id + ": Bay " + id + " is free");
 
             } catch (InterruptedException e) {
@@ -96,6 +111,36 @@ class Semaphore {
     public synchronized int getCount() {
         return count;
     }
+
+
+}
+
+class pumpsemaphore extends Semaphore{
+
+    pumpsemaphore(int count){
+        super(count);
+    }
+
+    @Override
+    public synchronized void P(){
+        if (count < 0) {
+            try {
+                wait();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+
+    public synchronized boolean tryAccquire() {
+        if (count > 0) {
+            count--;
+            return true; // got a permit
+        } else {
+            return false; // none available
+        }
+    }
 }
 
 class Car implements Runnable {
@@ -112,17 +157,21 @@ class Car implements Runnable {
     public void run() {
 
         System.out.println(id + " arrived");
-        if (station.empty.getCount() > 0 && station.pumps.getCount() <= 0) {
-            System.out.println(this.id + " arrived and waiting");
-        }
+        station.mutex.P();
+        station.allCars.add(this);
+        station.mutex.V();
 
         station.empty.P();
         station.mutex.P();
-
-        station.waitingQueue.add(this);
-
+        if(!station.allCars.isEmpty())
+           station.waitingQueue.add(station.allCars.remove(0));
+        if (!station.pumps.tryAccquire()) {
+            System.out.println(this.id + " arrived and waiting");
+            station.pumps.P();
+        }
         station.mutex.V();
         station.full.V();
+       
     }
 
     public String getId() {
@@ -186,9 +235,14 @@ public class Main {
         }
 
         for (int i = 0; i < NumCars; i++) {
-            Cars[i] = new Thread(new Car(names[i], station));
+            Car car = new Car(names[i], station);
+            Cars[i] = new Thread(car);
+            //station.allCars.add(car);
+
+           // Thread.sleep(1);
+        }
+        for (int i = 0; i < NumCars; i++) {
             Cars[i].start();
-            Thread.sleep(1500);
         }
     }
 }
